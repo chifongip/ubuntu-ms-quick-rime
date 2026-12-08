@@ -1,0 +1,22 @@
+patch:
+  menu/page_size: 9
+  engine/processors:
+    - lua_processor@ms_quick_processor
+    - ascii_composer
+    - key_binder
+    - speller
+    - punctuator
+    - selector
+    - navigator
+    - express_editor
+  engine/translators:
+    - lua_translator@ms_quick_assoc_translator
+    - punct_translator
+    - table_translator
+  engine/filters:
+    - lua_filter@ms_quick_assoc_filter
+    - uniquifier
+  key_binder/bindings/+:
+    - { when: has_menu, accept: space, send: Page_Down }
+    - { when: has_menu, accept: minus, send: Page_Up }
+    - { when: composing, accept: BackSpace, send: Escape }

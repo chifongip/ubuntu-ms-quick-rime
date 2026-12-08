@@ -1,0 +1,14 @@
+# Rime compiled cache & local runtime state
+build/
+*.userdb/
+sync/
+installation.yaml
+user.yaml
+
+# Backups & logs
+*.bak
+*.bak.*/
+*.log
+*.tmp
+*~
+.DS_Store
