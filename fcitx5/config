@@ -1,0 +1,7 @@
+[Behavior]
+# Share Input State
+ShareInputState=All
+# Show preedit in application
+PreeditEnabledByDefault=False
+# Default page size
+DefaultPageSize=9

@@ -1,19 +1,27 @@
-# Ubuntu IBus + Rime 微軟速成輸入法設定
+# Ubuntu Fcitx5 / IBus + Rime 微軟速成輸入法設定
 
-這是一個整理好的 **Ubuntu IBus + Rime 微軟速成（Quick5）** 跨電腦快速部署設定庫，專注於繁體中文輸入，重現 Windows 微軟速成的操作習慣，並透過 `librime-plugin-lua` 實作繁體中文關聯字選單。
+這是一個整理好的 **Ubuntu Rime 微軟速成（Quick5）** 跨電腦快速部署設定庫，專注於繁體中文輸入，重現 Windows 微軟速成的操作習慣，並透過 `librime-plugin-lua` 實作繁體中文關聯字選單。
+
+> **預設使用 Fcitx5 + Rime**：Ubuntu 內建的 `ibus-rime`（1.5.0）在失去焦點／重置時不會清空未選詞狀態，滑鼠點擊切換視窗容易把未選完的組字或關聯字帶到新介面；改用 `fcitx5-rime` 並搭配 `CommitWhenDeactivate=False`、`PreeditInApplication=False` 後可解決此問題。若仍想使用 IBus，可傳入 `--ibus` 參數部署。
 
 ## 目錄結構
 
 ```text
 ubuntu-ms-quick-rime/
-├── config/
+├── config/                   # Rime 共用設定與詞庫
 │   ├── assoc.txt             # 繁體中文關聯字詞庫
 │   ├── default.custom.yaml   # Rime 全域設定（預設方案 quick5）
 │   ├── ms_quick.dict.yaml    # 微軟速成碼表（含香港增補字符集字元）
 │   ├── quick5.custom.yaml    # 速成方案自訂補丁（每頁 9 字、Lua 擴充與按鍵綁定）
 │   ├── quick5.schema.yaml    # 微軟速成模式方案定義（繁體中文）
 │   └── rime.lua              # 空白鍵分流與關聯字視窗 Lua 腳本
-├── install.sh                # 一鍵安裝與部署腳本
+├── fcitx5/                   # Fcitx5 預設設定（直式候選窗、失焦不上屏、預配置 Rime）
+│   ├── conf/
+│   │   ├── classicui.conf
+│   │   └── rime.conf
+│   ├── config
+│   └── profile
+├── install.sh                # 一鍵安裝與部署腳本（支援 --fcitx5 / --ibus）
 ├── .gitignore
 └── README.md
 ```
@@ -37,19 +45,29 @@ ubuntu-ms-quick-rime/
 
 ## 新電腦快速部署
 
+### 方式一：Fcitx5 + Rime（預設，推薦）
+
 ```bash
 git clone https://github.com/chifongip/ubuntu-ms-quick-rime.git ~/ubuntu-ms-quick-rime
 cd ~/ubuntu-ms-quick-rime
 ./install.sh
 ```
 
-`install.sh` 會自動執行以下動作：
-1. 檢查並安裝 `ibus-rime`、`librime-plugin-lua` 與 `rime-data-quick`（若系統已安裝則略過；若 Ubuntu apt 來源無 `rime-data-quick` 亦會自動略過，因 `config/` 已內含 `quick5.schema.yaml` 與 `ms_quick.dict.yaml`）。
-2. 若目標電腦已有 `~/.config/ibus/rime/`，先備份為 `~/.config/ibus/rime.bak.<timestamp>`。
-3. 將 `config/` 內的設定檔複製到 `~/.config/ibus/rime/`。
-4. 刪除 `~/.config/ibus/rime/build/`，若系統有 `rime_deployer` 則先行預編譯，再執行 `ibus restart` 重新載入。
+`install.sh`（預設 `--fcitx5`）會自動執行以下動作：
+1. 檢查並安裝 `fcitx5`、`fcitx5-rime`、`fcitx5-config-qt`、`fcitx5-frontend-gtk3/gtk4/qt5`、`librime-plugin-lua`、`im-config`（已安裝則略過）。
+2. 備份既有的 `~/.local/share/fcitx5/rime` 與 `~/.config/fcitx5`。
+3. 部署 `config/` 到 `~/.local/share/fcitx5/rime/`，並部署 `fcitx5/` 設定到 `~/.config/fcitx5/`。
+4. 清除舊編譯快取、透過 `rime_deployer --build` 預編譯，並執行 `im-config -n fcitx5` 切換輸入法框架。
 
-部署完成後，到 Ubuntu **設定 → 鍵盤 → 輸入來源** 新增「中文（Rime）」，切換後按 `` Ctrl + ` `` 或 `F4` 選擇「**微軟速成模式**」即可使用。
+部署完成後，**登出再重新登入**，按 `Ctrl + Space` 切換到 Rime，再按 `` Ctrl + ` `` 或 `F4` 選擇「**微軟速成模式**」即可使用。
+
+### 方式二：IBus + Rime
+
+```bash
+./install.sh --ibus
+```
+
+會部署至 `~/.config/ibus/rime/` 並將輸入法框架設回 `ibus`。
 
 ## 日後手動擴充 `assoc.txt` 詞庫
 
@@ -68,10 +86,10 @@ cd ~/ubuntu-ms-quick-rime
 
 ### 更新步驟
 1. 編輯專案內的 `config/assoc.txt`，新增或調整對應的 `<觸發字>\t<關聯字>` 行（若該觸發字已存在，請直接編輯同一行）。
-2. 重新執行部署或同步到本機 Rime 目錄並重啟 IBus：
+2. 同步到本機 Rime 目錄並重新載入（Fcitx5 為例）：
    ```bash
-   cp config/assoc.txt ~/.config/ibus/rime/assoc.txt
-   ibus restart
+   cp config/assoc.txt ~/.local/share/fcitx5/rime/assoc.txt
+   fcitx5-remote -r
    ```
    （或直接執行 `./install.sh` 重新部署。）
 3. 若需要備份到 GitHub，記得將更新後的 `config/assoc.txt` 提交並 push。
